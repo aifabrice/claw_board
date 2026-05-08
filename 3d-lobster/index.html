@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>龙虾董事会 · OpenClaw</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        overflow: hidden;
+        width: 100%;
+        height: 100%;
+        background: #050a12;
+        font-family: "DM Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+      #canvas-wrap {
+        position: fixed;
+        inset: 0;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .hud {
+        position: fixed;
+        left: 2rem;
+        top: 2rem;
+        z-index: 10;
+        pointer-events: none;
+        color: #f8fafc;
+        text-shadow: 0 2px 24px rgba(0, 0, 0, 0.6);
+      }
+      .hud h1 {
+        font-size: clamp(1.5rem, 4vw, 2.25rem);
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        background: linear-gradient(135deg, #fb923c 0%, #f97316 40%, #ea580c 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        filter: drop-shadow(0 0 20px rgba(249, 115, 22, 0.35));
+      }
+      .hud p {
+        margin-top: 0.5rem;
+        font-size: 0.9rem;
+        opacity: 0.85;
+        max-width: 22rem;
+        line-height: 1.5;
+      }
+      .hint {
+        position: fixed;
+        right: 2rem;
+        bottom: 2rem;
+        z-index: 10;
+        font-size: 0.75rem;
+        color: rgba(248, 250, 252, 0.45);
+        pointer-events: none;
+      }
+      .lobster-head-label {
+        text-align: center;
+        pointer-events: none;
+        user-select: none;
+        max-width: 11em;
+        line-height: 1.25;
+      }
+      .lobster-head-label .lbl-name {
+        font-size: clamp(13px, 2.6vw, 17px);
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        color: #fff;
+        text-shadow:
+          0 0 6px rgba(0, 0, 0, 0.95),
+          0 1px 2px rgba(0, 0, 0, 1),
+          1px 1px 0 #0f172a;
+      }
+      .lobster-head-label .lbl-role {
+        margin-top: 3px;
+        font-size: clamp(10px, 2vw, 12px);
+        font-weight: 600;
+        color: #fef9c3;
+        text-shadow:
+          0 0 5px rgba(0, 0, 0, 0.95),
+          0 1px 2px rgba(0, 0, 0, 1);
+        white-space: normal;
+      }
+      .chat-dock {
+        position: fixed;
+        left: 50%;
+        bottom: 1.2rem;
+        transform: translateX(-50%);
+        width: auto;
+        max-width: calc(100vw - 1.6rem);
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        box-shadow: none;
+      }
+      .chat-input {
+        flex: 0 0 clamp(300px, 50vw, 640px);
+        min-width: 0;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: rgba(248, 250, 252, 0.92);
+        color: #0b1220;
+        border-radius: 12px;
+        padding: 0.76rem 0.9rem;
+        font-size: 0.95rem;
+        outline: none;
+        box-shadow: none;
+      }
+      .chat-input::placeholder {
+        color: rgba(71, 85, 105, 0.7);
+      }
+      .chat-input:focus {
+        border-color: rgba(59, 130, 246, 0.5);
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14);
+      }
+      .chat-btn {
+        border: 0;
+        border-radius: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        flex-shrink: 0;
+        white-space: nowrap;
+        transition:
+          transform 0.16s ease,
+          filter 0.16s ease,
+          box-shadow 0.16s ease;
+      }
+      .chat-btn:hover {
+        transform: translateY(-1px);
+        filter: none;
+      }
+      .chat-btn:active {
+        transform: translateY(0);
+      }
+      .chat-btn-send {
+        padding: 0.76rem 0.96rem;
+        min-width: 4.4rem;
+        color: #ffffff;
+        background: #2563eb;
+        box-shadow: none;
+      }
+      .chat-status {
+        position: fixed;
+        left: 50%;
+        bottom: 5.3rem;
+        transform: translateX(-50%);
+        z-index: 31;
+        padding: 0.38rem 0.68rem;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        color: #e2e8f0;
+        background: rgba(15, 23, 42, 0.62);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+        box-shadow: 0 6px 14px rgba(2, 6, 23, 0.2);
+      }
+      .chat-status.show {
+        opacity: 1;
+      }
+      @media (max-width: 680px) {
+        .chat-dock {
+          gap: 0.46rem;
+          padding: 0.5rem;
+          border-radius: 14px;
+        }
+        .chat-input {
+          font-size: 0.9rem;
+          padding: 0.7rem 0.75rem;
+        }
+        .chat-btn-send {
+          padding: 0.7rem 0.78rem;
+        }
+      }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,600;0,9..40,700;1,9..40,400&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="canvas-wrap"></div>
+    <div class="chat-status" id="chat-status">状态提示</div>
+    <div class="chat-dock">
+      <input
+        id="chat-input"
+        class="chat-input"
+        type="text"
+        placeholder="输入消息，和董事会成员交流..."
+        maxlength="180"
+      />
+      <button id="send-btn" class="chat-btn chat-btn-send" type="button">发送</button>
+    </div>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://esm.sh/three@0.169.0",
+          "three/addons/": "https://esm.sh/three@0.169.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script type="module" src="./js/boardroom.js"></script>
+  </body>
+</html>
